@@ -31,7 +31,8 @@ main{max-width:640px;margin:0 auto;padding:8px 16px 56px;display:flex;flex-direc
 .kicker{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--lilac)}
 .q h1{font-size:34px;line-height:1.08}
 .q .desc{font-size:19px}
-.qimg{width:100%;max-height:260px;object-fit:cover;border-radius:18px}
+.qimg{width:100%;aspect-ratio:4/5;max-height:380px;object-fit:cover;object-position:50% 25%;border-radius:20px}
+.q .qtxt{display:flex;flex-direction:column;gap:12px}
 .card.gold{background:linear-gradient(150deg,#FFF6D8,#FFE2B3);border:3px solid var(--gold)}
 .gold .kicker{color:#B26A00}
 .hint{font-size:14px;color:var(--muted);text-align:center}
@@ -101,13 +102,15 @@ button.bag{cursor:pointer}button.bag:hover{border-color:var(--pink)}button.bag[d
 .proj .q h1{font-size:clamp(46px,6.4vw,104px)}
 .proj .q .desc{font-size:clamp(24px,2.6vw,40px)}
 .proj .kicker{font-size:clamp(16px,1.5vw,22px)}
-.proj .qimg{max-height:34vh}
+.proj .q.withimg{display:grid;grid-template-columns:1.5fr 1fr;gap:36px;align-items:center}
+.proj .qimg{height:54vh;max-height:none;aspect-ratio:auto;border-radius:28px}
 .proj .big{font-size:clamp(48px,7vw,120px)}
 .proj .bar{min-height:76px;border-radius:20px}.proj .bar .lab{font-size:clamp(24px,2.6vw,42px);padding:14px 22px}
 .proj .bar .fill{border-radius:20px}
 .proj .board{grid-template-columns:repeat(8,1fr);gap:10px}.proj .bag{min-height:96px;border-radius:18px}.proj .bag b{font-size:34px}.proj .bag small{font-size:16px}
 .proj .clock{font-size:clamp(120px,22vw,340px)}
 .count{font-family:var(--display);font-weight:700;font-size:clamp(160px,30vw,420px);line-height:1;text-align:center;color:var(--pink)}
+.proj .wait{padding:6px 12px}.proj .wait .big{font-size:clamp(40px,5vw,84px)}
 .sndbtn{position:fixed;right:18px;bottom:18px;z-index:30}
 .pop{animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
@@ -163,7 +166,7 @@ var PREDS=[
 var QS=[];
 CATS.forEach(function(c,i){QS.push({key:"c"+i,t:c.t,d:c.d,gold:!!c.gold,kick:"Categoría "+(i+1)+" de "+CATS.length,short:c.t,multi:false});});
 PREDS.forEach(function(p,i){QS.push({key:"p"+i,t:p.t,d:"Podés elegir hasta 3 personas. Se abre la cápsula en 2031.",gold:false,kick:"Predicción "+(i+1)+" de "+PREDS.length,short:p.s,multi:true});});
-var PHOTOS={};/*PHOTOS_MAP*/
+var PHOTOS={};Object.assign(PHOTOS,{"c0": "c0.jpg", "c1": "c1.jpg", "c2": "c2.jpg", "c3": "c3.jpg", "c4": "c4.jpg", "c5": "c5.jpg", "c6": "c6.jpg", "c7": "c7.jpg", "c8": "c8.jpg", "c9": "c9.jpg", "c10": "c10.jpg", "c11": "c11.jpg", "c12": "c12.jpg", "c13": "c13.jpg", "c14": "c14.jpg", "c15": "c15.jpg", "p5": "p5.jpg", "p7": "p7.jpg"});
 var NB=32;
 
 var params=new URLSearchParams(location.search);
@@ -280,7 +283,7 @@ function confetti(){
 
 /* ---------- piezas visuales ---------- */
 function imgHtml(key){var p=PHOTOS[key];return p?'<img class="qimg" src="fotos/'+esc(p)+'" alt="" onerror="this.remove()">':"";}
-function qHead(q){return '<section class="card q'+(q.gold?" gold":"")+'"><div class="kicker">'+esc(q.kick)+(q.gold?" · Premio dorado":"")+'</div><h1>'+esc(q.t)+'</h1><p class="desc">'+esc(q.d)+'</p>'+imgHtml(q.key)+'</section>';}
+function qHead(q){var im=imgHtml(q.key);return '<section class="card q'+(q.gold?" gold":"")+(im?" withimg":"")+'"><div class="qtxt"><div class="kicker">'+esc(q.kick)+(q.gold?" · Premio dorado":"")+'</div><h1>'+esc(q.t)+'</h1><p class="desc">'+esc(q.d)+'</p></div>'+im+'</section>';}
 function waitHtml(title,sub){return '<section class="card wait"><div class="dots"><i></i><i></i><i></i></div><h2 class="big">'+esc(title)+'</h2><p>'+esc(sub||"")+'</p></section>';}
 function winnersText(res,multi){
  if(!res||!res.total){return "Sin votos";}
