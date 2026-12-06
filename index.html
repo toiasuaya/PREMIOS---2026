@@ -31,6 +31,19 @@ main{max-width:640px;margin:0 auto;padding:8px 16px 56px;display:flex;flex-direc
 .kicker{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--lilac)}
 .q h1{font-size:34px;line-height:1.08}
 .q .desc{font-size:19px}
+.strip{display:grid;grid-template-columns:repeat(var(--n,1),1fr);gap:12px}
+.strip img{width:100%;height:230px;object-fit:cover;object-position:50% 30%;border-radius:20px;box-shadow:var(--shadow)}
+.strip img:nth-child(odd){transform:rotate(-1.2deg)}.strip img:nth-child(even){transform:rotate(1.2deg)}
+.qimgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qimgs .qimg{aspect-ratio:3/4;max-height:300px;min-width:0}
+.strip.one{grid-template-columns:minmax(0,380px);justify-content:center}
+.strip.one img{height:auto;aspect-ratio:4/3;object-position:35% 38%}
+.proj .strip.one{grid-template-columns:minmax(0,60vh)}.proj .strip.one img{height:auto}
+.proj .strip{gap:28px}.proj .strip img{height:46vh;border-radius:28px}
+.proj .qimgs{gap:18px;height:54vh}.proj .qimgs .qimg{height:100%;max-height:none;aspect-ratio:auto}
+.gimg{width:100%;height:170px;object-fit:cover;object-position:50% 30%;border-radius:18px}
+.proj .gwith{display:grid;grid-template-columns:1.6fr 1fr;gap:30px;align-items:center}
+.proj .gimg{height:30vh;border-radius:24px}
 .qimg.wide{aspect-ratio:9/8;max-height:none;object-position:50% 50%}
 .qimg{width:100%;aspect-ratio:4/5;max-height:380px;object-fit:cover;object-position:50% 25%;border-radius:20px}
 .q .qtxt{display:flex;flex-direction:column;gap:12px}
@@ -167,7 +180,7 @@ var PREDS=[
 var QS=[];
 CATS.forEach(function(c,i){QS.push({key:"c"+i,t:c.t,d:c.d,gold:!!c.gold,kick:"Categoría "+(i+1)+" de "+CATS.length,short:c.t,multi:false});});
 PREDS.forEach(function(p,i){QS.push({key:"p"+i,t:p.t,d:"Podés elegir hasta 3 personas. Se abre la cápsula en 2031.",gold:false,kick:"Predicción "+(i+1)+" de "+PREDS.length,short:p.s,multi:true});});
-var PHOTOS={};Object.assign(PHOTOS,{"c0": "c0.jpg", "c1": "c1.jpg", "c2": "c2.jpg", "c3": "c3.jpg", "c4": "c4.jpg", "c5": "c5.jpg", "c6": "c6.jpg", "c7": "c7.jpg", "c8": "c8.jpg", "c9": "c9.jpg", "c10": "c10.jpg", "c11": "c11.jpg", "c12": "c12.jpg", "c13": "c13.jpg", "c14": "c14.jpg", "c15": "c15.jpg", "p5": "p5.jpg", "p7": "p7.jpg", "p0": "p0.jpg", "p2": "p2.jpg"});
+var PHOTOS={};Object.assign(PHOTOS,{"c0": "c0.jpg", "c1": "c1.jpg", "c2": "c2.jpg", "c3": "c3.jpg", "c4": "c4.jpg", "c5": "c5.jpg", "c6": "c6.jpg", "c7": "c7.jpg", "c8": "c8.jpg", "c9": "c9.jpg", "c10": "c10.jpg", "c11": "c11.jpg", "c12": "c12.jpg", "c13": "c13.jpg", "c14": "c14.jpg", "c15": "c15.jpg", "p5": "p5.jpg", "p7": "p7.jpg", "p0": "p0.jpg", "p2": "p2.jpg", "br1": "br1.jpg", "l1": "l1.jpg", "gf1": "gf1.jpg", "p3": "p3.jpg", "p4": "p4.jpg", "pa1": "pa1.jpg", "pa2": "pa2.jpg", "l2": "l2.jpg", "p6": "p6.jpg", "p1": "p1.jpg", "ci1": "ci1.jpg", "p5b": "p5b.jpg", "br2": "br2.jpg"});
 var NB=32;
 
 var params=new URLSearchParams(location.search);
@@ -283,7 +296,11 @@ function confetti(){
 }
 
 /* ---------- piezas visuales ---------- */
-function imgHtml(key){var p=PHOTOS[key];return p?'<img class="qimg'+(key==='c15'?' wide':'')+'" src="fotos/'+esc(p)+'" alt="" onerror="this.remove()">':"";}
+function oneImg(key,cls){var p=PHOTOS[key];return p?'<img class="qimg'+(cls||'')+'" src="fotos/'+esc(p)+'" alt="" onerror="this.remove()">':"";}
+function imgHtml(key){var a=oneImg(key,key==='c15'?' wide':''),b=oneImg(key+'b','');if(a&&b){return '<div class="qimgs">'+a+b+'</div>';}return a;}
+var SCENE={lobby:["l1","l2"],pausa:["pa1","pa2"],brindis:["br1","br2"],gift:["gf1"],cap:["ci1"]};
+function strip(name){var k=SCENE[name]||[],h="",n=0;k.forEach(function(x){var p=PHOTOS[x];if(p){n++;h+='<img src="fotos/'+esc(p)+'" alt="" onerror="this.remove()">';}});return n?'<div class="strip'+(n===1?' one':'')+'" style="--n:'+n+'">'+h+'</div>':"";}
+function sceneOfMsg(m){m=String(m||"");return /brindis/i.test(m)?"brindis":/pausa/i.test(m)?"pausa":"";}
 function qHead(q){var im=imgHtml(q.key);return '<section class="card q'+(q.gold?" gold":"")+(im?" withimg":"")+'"><div class="qtxt"><div class="kicker">'+esc(q.kick)+(q.gold?" · Premio dorado":"")+'</div><h1>'+esc(q.t)+'</h1><p class="desc">'+esc(q.d)+'</p></div>'+im+'</section>';}
 function waitHtml(title,sub){return '<section class="card wait"><div class="dots"><i></i><i></i><i></i></div><h2 class="big">'+esc(title)+'</h2><p>'+esc(sub||"")+'</p></section>';}
 function winnersText(res,multi){
@@ -311,8 +328,9 @@ function giftInfo(g){
  return {who:null,t:"Regalo robado",d:"32 bolsas cerradas esperan en el centro."};
 }
 function giftScreen(g,big){
- var i=giftInfo(g);
- return '<section class="card"><div class="kicker">Regalo robado · '+esc(i.t)+'</div><h1 class="big">'+(i.who?"Turno de "+esc(i.who):esc(i.t))+'</h1><p>'+esc(i.d)+'</p>'+(g.last?'<p class="hostnote"><b>'+esc(g.last)+'</b></p>':"")+'</section><section class="card">'+boardHtml(g,big)+'</section>';
+ var i=giftInfo(g),p=PHOTOS.gf1,im=p?'<img class="gimg" src="fotos/'+esc(p)+'" alt="" onerror="this.remove()">':"";
+ var head='<div class="gtxt"><div class="kicker">Regalo robado · '+esc(i.t)+'</div><h1 class="big">'+(i.who?"Turno de "+esc(i.who):esc(i.t))+'</h1><p>'+esc(i.d)+'</p>'+(g.last?'<p class="hostnote"><b>'+esc(g.last)+'</b></p>':"")+'</div>';
+ return '<section class="card'+(im?" gwith":"")+'">'+head+im+'</section><section class="card">'+boardHtml(g,big)+'</section>';
 }
 
 /* ---------- invitada ---------- */
@@ -335,11 +353,11 @@ function renderVoter(){
  }else if(St.mode==="gift"&&St.gift){
   h=giftScreen(St.gift,false);
  }else if(St.mode==="cap"){
-  h='<section class="card center"><div class="kicker">Cápsula del tiempo</div><h2 class="big">'+esc(St.msg||"Escribí tu carta")+'</h2><div class="clock" id="vclock">--:--</div></section>';
+  h='<section class="card center"><div class="kicker">Cápsula del tiempo</div><h2 class="big">'+esc(St.msg||"Escribí tu carta")+'</h2><div class="clock" id="vclock">--:--</div></section>'+strip("cap");
  }else if(St.mode==="msg"){
-  h=waitHtml(St.msg||"Un momento","");
+  h=waitHtml(St.msg||"Un momento","")+strip(sceneOfMsg(St.msg));
  }else{
-  h='<section class="card wait"><div class="dots"><i></i><i></i><i></i></div><h2 class="big">Hola, '+esc(NAMES[me].split(" ")[0])+'</h2><p>Ya estás adentro. Estamos <b id="cnt">'+Object.keys(present).length+'</b> de '+NAMES.length+' conectadas.</p></section>';
+  h='<section class="card wait"><div class="dots"><i></i><i></i><i></i></div><h2 class="big">Hola, '+esc(NAMES[me].split(" ")[0])+'</h2><p>Ya estás adentro. Estamos <b id="cnt">'+Object.keys(present).length+'</b> de '+NAMES.length+' conectadas.</p></section>'+strip("lobby");
  }
  h+='<p class="hint">Sos '+esc(NAMES[me])+'. <a href="#" id="notme" style="color:var(--lilac);font-weight:800">No soy yo</a></p>';
  $app.innerHTML=h;
@@ -384,9 +402,9 @@ function renderProj(){
    h=qHead(q)+'<section class="card wait"><div class="dots"><i></i><i></i><i></i></div><h2 class="big">'+esc(st)+'</h2></section>';
   }
  }else if(St.mode==="gift"&&St.gift){h=giftScreen(St.gift,true);}
- else if(St.mode==="cap"){h='<section class="card center"><div class="kicker">Cápsula del tiempo</div><h2 class="big">'+esc(St.msg||"Escribí tu carta")+'</h2><div class="clock" id="pclock">--:--</div></section>';}
- else if(St.mode==="msg"){h=waitHtml(St.msg||"Un momento","");}
- else{h=waitHtml("Premios del año 2026","Merienda-cena de fin de año");}
+ else if(St.mode==="cap"){h='<section class="card center"><div class="kicker">Cápsula del tiempo</div><h2 class="big">'+esc(St.msg||"Escribí tu carta")+'</h2><div class="clock" id="pclock">--:--</div></section>'+strip("cap");}
+ else if(St.mode==="msg"){h=waitHtml(St.msg||"Un momento","")+strip(sceneOfMsg(St.msg));}
+ else{h=waitHtml("Premios del año 2026","Merienda-cena de fin de año")+strip("lobby");}
  $app.innerHTML=h+snd;
  if(St.mode==="cap"){tickClock("pclock");}
 }
