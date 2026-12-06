@@ -31,6 +31,7 @@ main{max-width:640px;margin:0 auto;padding:8px 16px 56px;display:flex;flex-direc
 .kicker{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--lilac)}
 .q h1{font-size:34px;line-height:1.08}
 .q .desc{font-size:19px}
+.qimg.wide{aspect-ratio:9/8;max-height:none;object-position:50% 50%}
 .qimg{width:100%;aspect-ratio:4/5;max-height:380px;object-fit:cover;object-position:50% 25%;border-radius:20px}
 .q .qtxt{display:flex;flex-direction:column;gap:12px}
 .card.gold{background:linear-gradient(150deg,#FFF6D8,#FFE2B3);border:3px solid var(--gold)}
@@ -282,7 +283,7 @@ function confetti(){
 }
 
 /* ---------- piezas visuales ---------- */
-function imgHtml(key){var p=PHOTOS[key];return p?'<img class="qimg" src="fotos/'+esc(p)+'" alt="" onerror="this.remove()">':"";}
+function imgHtml(key){var p=PHOTOS[key];return p?'<img class="qimg'+(key==='c15'?' wide':'')+'" src="fotos/'+esc(p)+'" alt="" onerror="this.remove()">':"";}
 function qHead(q){var im=imgHtml(q.key);return '<section class="card q'+(q.gold?" gold":"")+(im?" withimg":"")+'"><div class="qtxt"><div class="kicker">'+esc(q.kick)+(q.gold?" · Premio dorado":"")+'</div><h1>'+esc(q.t)+'</h1><p class="desc">'+esc(q.d)+'</p></div>'+im+'</section>';}
 function waitHtml(title,sub){return '<section class="card wait"><div class="dots"><i></i><i></i><i></i></div><h2 class="big">'+esc(title)+'</h2><p>'+esc(sub||"")+'</p></section>';}
 function winnersText(res,multi){
