@@ -121,7 +121,7 @@ button.bag{cursor:pointer}button.bag:hover{border-color:var(--pink)}button.bag[d
 .proj .big{font-size:clamp(48px,7vw,120px)}
 .proj .bar{min-height:76px;border-radius:20px}.proj .bar .lab{font-size:clamp(24px,2.6vw,42px);padding:14px 22px}
 .proj .bar .fill{border-radius:20px}
-.proj .board{grid-template-columns:repeat(8,1fr);gap:10px}.proj .bag{min-height:96px;border-radius:18px}.proj .bag b{font-size:34px}.proj .bag small{font-size:16px}
+.proj .board{grid-template-columns:repeat(7,1fr);gap:10px}.proj .bag{min-height:96px;border-radius:18px}.proj .bag b{font-size:34px}.proj .bag small{font-size:16px}
 .proj .clock{font-size:clamp(120px,22vw,340px)}
 .count{font-family:var(--display);font-weight:700;font-size:clamp(160px,30vw,420px);line-height:1;text-align:center;color:var(--pink)}
 .proj .wait{padding:6px 12px}.proj .wait .big{font-size:clamp(40px,5vw,84px)}
@@ -209,7 +209,7 @@ var present={};
 var votes={};
 var client=null;
 var myVote={};
-var H=lsGet("mc26host_"+R,{selC:0,selP:0,winners:{},steps:{},readers:[],readDone:{},tab:"voto",gift:{ph:"none",order:[],i:0,h:{},s:{},so:[],si:0,last:""},gh:[]});
+var H=lsGet("mc26host_"+R,{gpres:null,selC:0,selP:0,winners:{},steps:{},readers:[],readDone:{},tab:"voto",gift:{ph:"none",order:[],i:0,h:{},s:{},so:[],si:0,last:""},gh:[]});
 var hostReady=false;
 var GS={mode:null,take:null};
 
@@ -317,15 +317,15 @@ function barsHtml(res,multi){
 /* bolsas */
 function boardHtml(g,wide){
  var out='<div class="board'+(wide?" wide":"")+'">';
- for(var b=1;b<=NB;b++){var h=g.h[b],s=g.s[b]||0;out+='<div class="bag'+(h?" taken":"")+(s>=2?" lock":"")+'"><b>'+b+'</b><small>'+(h?esc(shortName(h)):"centro")+(s>=2?" 🔒":(s?" · "+s+"/2":""))+'</small></div>';}
+ for(var b=1;b<=(g.nb||28);b++){var h=g.h[b],s=g.s[b]||0;out+='<div class="bag'+(h?" taken":"")+(s>=2?" lock":"")+'"><b>'+b+'</b><small>'+(h?esc(shortName(h)):"centro")+(s>=2?" 🔒":(s?" · "+s+"/2":""))+'</small></div>';}
  return out+'</div>';
 }
 function giftInfo(g){
- if(g.ph==="pick1"){return {who:g.order[g.i],t:"Ronda 1 · "+(g.i+1)+" de 16",d:"Elegí una bolsa del centro. Siguen cerradas."};}
- if(g.ph==="pick2"){return {who:g.order[15-g.i],t:"Ronda 2 · "+(g.i+1)+" de 16",d:"Elegí otra bolsa del centro. Siguen cerradas."};}
+ if(g.ph==="pick1"){return {who:g.order[g.i],t:"Ronda 1 · "+(g.i+1)+" de "+g.order.length,d:"Elegí una bolsa del centro. Siguen cerradas."};}
+ if(g.ph==="pick2"){return {who:g.order[g.order.length-1-g.i],t:"Ronda 2 · "+(g.i+1)+" de "+g.order.length,d:"Elegí otra bolsa del centro. Siguen cerradas."};}
  if(g.ph==="steal"){return {who:g.so[g.si],t:"Robos · turno "+(g.si+1)+" de "+g.so.length,d:"Podés robar una bolsa cerrada de otra persona y dejarle una tuya. Cada bolsa se puede robar 2 veces."};}
  if(g.ph==="open"){return {who:null,t:"Abrimos todo",d:"Todas abren sus dos regalos al mismo tiempo."};}
- return {who:null,t:"Regalo robado",d:"32 bolsas cerradas esperan en el centro."};
+ return {who:null,t:"Regalo robado",d:(g.nb||28)+" bolsas cerradas esperan en el centro."};
 }
 function giftScreen(g,big){
  var i=giftInfo(g),p=PHOTOS.gf1,im=p?'<img class="gimg" src="fotos/'+esc(p)+'" alt="" onerror="this.remove()">':"";
@@ -411,6 +411,7 @@ function renderProj(){
 document.addEventListener("click",function(e){if(IS_PROJ&&e.target.id==="snd"){enableSound();e.target.textContent="Sonido activado";}});
 
 /* ---------- anfitriona ---------- */
+if(!H.gpres||H.gpres.length!==NAMES.length){H.gpres=NAMES.map(function(){return true;});}
 function hsave(){lsSet("mc26host_"+R,H);}
 function tally(key){
  var q=qByKey(key),v=votes[key]||{},counts=[],total=0,voters=0,i;
@@ -485,17 +486,17 @@ function pubGift(){publishState({mode:"gift",gift:H.gift,gk:(St.gk||0)+1});}
 function snap(){H.gh.push(JSON.stringify(H.gift));if(H.gh.length>80){H.gh.shift();}}
 function giftHtml(){
  var g=G(),i=giftInfo(g);
- if(g.ph==="none"){return '<section class="card" style="margin-top:12px"><h2>Regalo robado</h2><p>32 bolsas cerradas con etiqueta del 1 al 32, dos por persona. Se eligen del centro sin abrir, después se roban a ciegas y al final se abren todas juntas.</p><button class="btn primary" data-gift="start">Sortear el orden y empezar</button></section>';}
+ if(g.ph==="none"){var np=0;NAMES.forEach(function(n,k){if(H.gpres[k]){np++;}});return '<section class="card" style="margin-top:12px"><h2>Regalo robado</h2><p>Tocá a quienes <b>no vinieron</b> para sacarlas del juego. Quedan <b>'+np+' presentes</b> y <b>'+(np*2)+' bolsas</b> (dos por persona), numeradas del 1 al '+(np*2)+'. Se eligen del centro sin abrir, después se roban a ciegas y al final se abren todas juntas.</p><div class="row" style="flex-wrap:wrap">'+NAMES.map(function(n,k){return '<button class="btn small'+(H.gpres[k]?' primary':'')+'" data-pres="'+k+'">'+(H.gpres[k]?'':'✗ ')+esc(n)+'</button>';}).join("")+'</div><button class="btn primary" data-gift="start"'+(np<3?" disabled":"")+'>Sortear el orden y empezar</button></section>';}
  var body="";
  if(g.ph==="pick1"||g.ph==="pick2"){
   var who=i.who;
-  body='<p class="hostnote">Tocá el número de la bolsa que eligió '+esc(who)+'.</p><div class="board'+"\" id=\"pickboard\">"+(function(){var o="";for(var b=1;b<=NB;b++){var h=g.h[b];o+='<button class="bag'+(h?" taken":"")+'" data-bag="'+b+'"'+(h?" disabled":"")+'><b>'+b+'</b><small>'+(h?esc(shortName(h)):"centro")+'</small></button>';}return o;})()+'</div>';
+  body='<p class="hostnote">Tocá el número de la bolsa que eligió '+esc(who)+'.</p><div class="board'+"\" id=\"pickboard\">"+(function(){var o="";for(var b=1;b<=(g.nb||28);b++){var h=g.h[b];o+='<button class="bag'+(h?" taken":"")+'" data-bag="'+b+'"'+(h?" disabled":"")+'><b>'+b+'</b><small>'+(h?esc(shortName(h)):"centro")+'</small></button>';}return o;})()+'</div>';
  }else if(g.ph==="steal"){
   if(GS.mode===null){body='<div class="row"><button class="btn primary" data-gift="take">'+esc(i.who)+' roba una bolsa</button><button class="btn" data-gift="pass">Pasa su turno</button></div>';}
   else if(GS.mode==="take"){
-   body='<p class="hostnote">¿Qué bolsa se lleva '+esc(i.who)+'? (las bolsas con candado no se pueden)</p><div class="board">'+(function(){var o="";for(var b=1;b<=NB;b++){var h=g.h[b],s=g.s[b]||0,ok=h&&h!==i.who&&s<2;o+='<button class="bag'+(s>=2?" lock":" taken")+'" data-bag="'+b+'"'+(ok?"":" disabled")+'><b>'+b+'</b><small>'+esc(shortName(h||""))+(s>=2?" 🔒":"")+'</small></button>';}return o;})()+'</div><button class="btn small" data-gift="cancel">Cancelar</button>';
+   body='<p class="hostnote">¿Qué bolsa se lleva '+esc(i.who)+'? (las bolsas con candado no se pueden)</p><div class="board">'+(function(){var o="";for(var b=1;b<=(g.nb||28);b++){var h=g.h[b],s=g.s[b]||0,ok=h&&h!==i.who&&s<2;o+='<button class="bag'+(s>=2?" lock":" taken")+'" data-bag="'+b+'"'+(ok?"":" disabled")+'><b>'+b+'</b><small>'+esc(shortName(h||""))+(s>=2?" 🔒":"")+'</small></button>';}return o;})()+'</div><button class="btn small" data-gift="cancel">Cancelar</button>';
   }else{
-   var mine=[];for(var b=1;b<=NB;b++){if(g.h[b]===i.who){mine.push(b);}}
+   var mine=[];for(var b=1;b<=(g.nb||28);b++){if(g.h[b]===i.who){mine.push(b);}}
    body='<p class="hostnote">Se lleva la bolsa '+GS.take+'. ¿Cuál de las suyas deja?</p><div class="row">'+mine.map(function(b){return '<button class="btn" data-give="'+b+'">Bolsa '+b+'</button>';}).join("")+'</div><button class="btn small" data-gift="cancel">Cancelar</button>';
   }
  }else{body='<p><b>Abran los regalos.</b> Cuando termine, pasá a Cierre.</p>';}
@@ -509,10 +510,12 @@ function afterStep(){hsave();pubGift();renderHostBody();}
 document.addEventListener("click",function(e){
  if(!IS_HOST||H.tab!=="regalo"){return;}
  var g=G(),i=giftInfo(g);
- var t=e.target.closest("[data-gift]");
+ var t=e.target.closest("[data-pres]");
+ if(t&&g.ph==="none"){var k=parseInt(t.getAttribute("data-pres"),10);H.gpres[k]=!H.gpres[k];hsave();renderHostBody();return;}
+ t=e.target.closest("[data-gift]");
  if(t){
   var a=t.getAttribute("data-gift");
-  if(a==="start"){snap();g.ph="pick1";g.order=shuffle(NAMES);g.i=0;g.h={};g.s={};g.so=[];g.si=0;g.last="";afterStep();}
+  if(a==="start"){snap();g.ph="pick1";var pl=NAMES.filter(function(n,k){return H.gpres[k];});if(pl.length<3){return;}g.order=shuffle(pl);g.nb=pl.length*2;g.i=0;g.h={};g.s={};g.so=[];g.si=0;g.last="";afterStep();}
   else if(a==="proj"){pubGift();}
   else if(a==="undo"){if(H.gh.length){H.gift=JSON.parse(H.gh.pop());GS={mode:null,take:null};afterStep();}}
   else if(a==="reset"){if(!greset){greset=true;t.textContent="Tocá de nuevo para borrar todo";setTimeout(function(){greset=false;var x=$("greset");if(x){x.textContent="Empezar de cero";}},3500);return;}greset=false;H.gift={ph:"none",order:[],i:0,h:{},s:{},so:[],si:0,last:""};H.gh=[];GS={mode:null,take:null};afterStep();}
@@ -526,7 +529,7 @@ document.addEventListener("click",function(e){
   var b=parseInt(t.getAttribute("data-bag"),10);
   if(g.ph==="pick1"||g.ph==="pick2"){
    if(g.h[b]){return;}snap();g.h[b]=i.who;g.last=i.who+" eligió la bolsa "+b+".";g.i++;
-   if(g.i>=16){if(g.ph==="pick1"){g.ph="pick2";g.i=0;}else{g.ph="steal";g.i=0;var a1=shuffle(g.order),a2=shuffle(g.order);g.so=a1.concat(a2);g.si=0;g.last="Empiezan los robos.";}}
+   if(g.i>=g.order.length){if(g.ph==="pick1"){g.ph="pick2";g.i=0;}else{g.ph="steal";g.i=0;var a1=shuffle(g.order),a2=shuffle(g.order);g.so=a1.concat(a2);g.si=0;g.last="Empiezan los robos.";}}
    afterStep();
   }else if(g.ph==="steal"&&GS.mode==="take"){GS={mode:"give",take:b};renderHostBody();}
   return;
