@@ -202,14 +202,14 @@ function shortName(nm){var p=nm.split(" "),f=p[0],dup=NAMES.filter(function(x){r
 function qByKey(k){for(var i=0;i<QS.length;i++){if(QS[i].key===k){return QS[i];}}return null;}
 
 /* ---------- estado ---------- */
-var me=IS_VOTER?lsGet("mc26me",-1):-1;
+var me=IS_VOTER?lsGet("mc26me_"+R,-1):-1;
 var St={seq:0,mode:"lobby"};
 var Proj=null;
 var present={};
 var votes={};
 var client=null;
 var myVote={};
-var H=lsGet("mc26host",{selC:0,selP:0,winners:{},steps:{},readers:[],readDone:{},tab:"voto",gift:{ph:"none",order:[],i:0,h:{},s:{},so:[],si:0,last:""},gh:[]});
+var H=lsGet("mc26host_"+R,{selC:0,selP:0,winners:{},steps:{},readers:[],readDone:{},tab:"voto",gift:{ph:"none",order:[],i:0,h:{},s:{},so:[],si:0,last:""},gh:[]});
 var hostReady=false;
 var GS={mode:null,take:null};
 
@@ -369,7 +369,7 @@ function tickClock(id){clearInterval(clockT);function f(){var e=$(id);if(!e){cle
 $app.addEventListener("click",function(e){
  if(!IS_VOTER){return;}
  var b=e.target.closest("[data-me]");
- if(b){me=parseInt(b.getAttribute("data-me"),10);lsSet("mc26me",me);buzz();if(client){try{client.end(true);}catch(x){}client=null;}connectBroker();renderVoter();return;}
+ if(b){me=parseInt(b.getAttribute("data-me"),10);lsSet("mc26me_"+R,me);buzz();if(client){try{client.end(true);}catch(x){}client=null;}connectBroker();renderVoter();return;}
  b=e.target.closest("[data-vote]");
  if(b){
   if(St.mode!=="q"||St.phase!=="vote"){return;}
@@ -381,7 +381,7 @@ $app.addEventListener("click",function(e){
   var vh=$("vhint");if(vh){vh.textContent=vhint(q,mv);}
   return;
  }
- if(e.target.id==="notme"){e.preventDefault();lsSet("mc26me",-1);location.reload();}
+ if(e.target.id==="notme"){e.preventDefault();lsSet("mc26me_"+R,-1);location.reload();}
 });
 
 /* ---------- proyector ---------- */
@@ -411,7 +411,7 @@ function renderProj(){
 document.addEventListener("click",function(e){if(IS_PROJ&&e.target.id==="snd"){enableSound();e.target.textContent="Sonido activado";}});
 
 /* ---------- anfitriona ---------- */
-function hsave(){lsSet("mc26host",H);}
+function hsave(){lsSet("mc26host_"+R,H);}
 function tally(key){
  var q=qByKey(key),v=votes[key]||{},counts=[],total=0,voters=0,i;
  for(i=0;i<NAMES.length;i++){counts.push(0);}
