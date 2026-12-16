@@ -119,6 +119,25 @@ input[type=text],textarea{font:inherit;font-weight:700;font-size:26px;padding:10
 @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
 .foot{text-align:center;font-family:var(--sans);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink)}
 .foot b{color:var(--rust);font-weight:500}
+.gsw{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.podium{display:flex;gap:14px;align-items:flex-end;justify-content:center;padding:6px 0 0}
+.step{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.step .nms{font-family:var(--display);text-transform:uppercase;letter-spacing:.03em;line-height:1.05;font-size:clamp(28px,3.6vw,60px);overflow-wrap:anywhere}
+.step .nms span{display:block}
+.step .pt{font-family:var(--script);font-weight:700;color:var(--rust);font-size:clamp(24px,2.4vw,40px);line-height:1}
+.step .blk{width:100%;border:3px solid var(--ink);border-radius:20px 24px 6px 6px;display:flex;align-items:center;justify-content:center;font-family:var(--display);color:var(--ink);font-size:clamp(60px,8vw,140px);line-height:1}
+.step.p1 .blk{background:var(--lemon);height:clamp(150px,27vh,280px)}
+.step.p2 .blk{background:var(--blue);height:clamp(115px,20vh,210px)}
+.step.p3 .blk{background:var(--rose);height:clamp(85px,14vh,150px)}
+.sumgrid{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:760px){.sumgrid{grid-template-columns:1fr 1fr}}
+.sumq{gap:8px}
+.sumq h3{font-size:30px;line-height:1.08}
+.sumq .sw{font-size:26px}
+.sumq .sw b{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:.03em;font-size:34px;line-height:1.05}
+.sumq .bar{min-height:38px}.sumq .bar .lab{font-size:22px;padding:4px 12px}
+body.sumfile{padding:24px 0}body.sumfile main{max-width:1000px}
+@media print{body{background:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.top,.nopr,#cf,.sndbtn{display:none!important}main{max-width:none;padding:0}.sumq,.sumhead{break-inside:avoid;page-break-inside:avoid}.sumgrid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -144,7 +163,7 @@ var GAME="vf";
 var PAGE_TITLE="Simón y Martu · Verdadero o falso";
 var DEFROOM="sm27vf7q2x";
 var KICKW="Pregunta";
-var QRSRC="img/qr_vf.png";
+var QRSRC="img/qr.png";
 var TITLE="Verdadero o falso";
 var DATE_PREWEDDING="26.03.27";
 /* ans: posición (desde 0) de la opción correcta */
@@ -166,10 +185,13 @@ var QS=[
 ];
 
 QS.forEach(function(q,i){q.key="q"+i;q.kick=KICKW+" "+(i+1)+" de "+QS.length;});
-var NEEDG=GAME==="pred",TRIVIA=GAME==="vf";
+var NEEDG=true,TRIVIA=GAME==="vf";
 
 var params=new URLSearchParams(location.search);
+var FRAMED=window.parent!==window;
+if(!FRAMED&&!params.has("solo")){location.replace("./"+location.search+location.hash);return;}
 var R=params.get("room")||DEFROOM;
+var CTL=params.get("ctl")||"sm27cd8m3",ACTIVE="pred";
 var HASH=location.hash;
 var ROLE=/^#panel-w3h8v/.test(HASH)?"host":/^#proyector-d6j2n/.test(HASH)?"proj":"voter";
 var IS_HOST=ROLE==="host",IS_PROJ=ROLE==="proj",IS_VOTER=ROLE==="voter";
@@ -219,7 +241,7 @@ function connectBroker(){
   c.on("connect",function(){
    if(!ok){ok=true;clearTimeout(to);client=c;}
    setNet("En línea","ok");
-   var subs=[R+"/state",R+"/n/+",R+"/p/+",R+"/g/+"];
+   var subs=[R+"/state",R+"/n/+",R+"/p/+",R+"/g/+",CTL+"/game"];
    if(IS_HOST){subs.push(R+"/v/#");}
    if(IS_HOST||IS_PROJ){subs.push(R+"/proj");}
    c.subscribe(subs,{qos:1});
@@ -245,6 +267,7 @@ function rosterChanged(){
  },250);
 }
 function onMsg(topic,buf){
+ if(topic===CTL+"/game"){gameMsg(buf.toString());return;}
  var t=topic.slice(R.length+1);var s=buf.toString();
  if(t==="state"){
   var o;try{o=JSON.parse(s);}catch(e){return;}
@@ -268,7 +291,7 @@ function onMsg(topic,buf){
   var q=t.split("/");var key=q[1],vid=q[2];
   if(!votes[key]){votes[key]={};}
   if(s===""){delete votes[key][vid];}else{votes[key][vid]=s;}
-  renderHostPeople();pushProgress();
+  renderHostPeople();pushProgress();if(H.tab==="gan"){refreshSum();}
  }
 }
 function sameQ(a,b){return a.mode===b.mode&&a.key===b.key&&a.phase===b.phase&&a.msg===b.msg&&a.rev===b.rev&&(a.mode!=="rank"||a.seq===b.seq);}
@@ -280,6 +303,18 @@ function publishProj(obj){
  Proj=Object.assign({},obj,{seq:(Proj&&Proj.seq||0)+1});
  if(client){client.publish(R+"/proj",JSON.stringify(Proj),{retain:true,qos:1});}
 }
+function gameMsg(g){
+ if(g!=="pred"&&g!=="vf"){return;}
+ ACTIVE=g;
+ if(FRAMED){try{parent.postMessage({sm27game:g},"*");}catch(e){}}
+ if(IS_HOST&&hostReady){markSwitch();}
+}
+function setGame(g){
+ if(!client){return;}
+ client.publish(CTL+"/game",g,{retain:true,qos:1});
+ gameMsg(g);
+}
+function markSwitch(){document.querySelectorAll("[data-game]").forEach(function(b){b.setAttribute("aria-selected",String(b.getAttribute("data-game")===ACTIVE));});}
 var progT=null;
 function pushProgress(){
  if(St.mode!=="q"||St.phase!=="vote"){return;}
@@ -332,7 +367,7 @@ function refreshOptions(){
  box.innerHTML=optionsHtml(q,myVote[St.key]||[]);
 }
 function entryHtml(){
- return '<section class="card center"><div class="kicker">Bienvenido</div><h1 class="big">¿Cómo te llamás?</h1><p>Escribí tu nombre y apellido para que te encuentren en las votaciones.</p><form id="nameform" class="stack" autocomplete="off"><input type="text" id="nameinp" maxlength="24" placeholder="Nombre" value="'+esc(me?me.name:"")+'" aria-label="Tu nombre">'+(NEEDG?'<p class="hint" style="margin:0">Para la votación del ramo:</p><div class="names" id="gsel"><button type="button" class="nm'+(entryG==='f'?" sel":"")+'" data-g="f">Mujer</button><button type="button" class="nm'+(entryG==='m'?" sel":"")+'" data-g="m">Varón</button></div>':"")+'<button class="btn primary" type="submit">Entrar</button></form></section>'+dec("couple","hero")+sprig(["_flower","hearts","_flower2"])+footHtml();
+ return '<section class="card center"><div class="kicker">Bienvenido</div><h1 class="big">¿Cómo te llamás?</h1><p>Escribí tu nombre y apellido para que te encuentren en las votaciones.</p><form id="nameform" class="stack" autocomplete="off"><input type="text" id="nameinp" maxlength="24" placeholder="Nombre" value="'+esc(me?me.name:"")+'" aria-label="Tu nombre">'+(NEEDG?'<div class="names" id="gsel" role="group" aria-label="Mujer o varón"><button type="button" class="nm'+(entryG==='f'?" sel":"")+'" data-g="f">Mujer</button><button type="button" class="nm'+(entryG==='m'?" sel":"")+'" data-g="m">Varón</button></div>':"")+'<button class="btn primary" type="submit">Entrar</button></form></section>'+dec("couple","hero")+sprig(["_flower","hearts","_flower2"])+footHtml();
 }
 function renderVoter(){
  if(!me||editName||(NEEDG&&!me.g)){if(me&&me.g&&entryG==null){entryG=me.g;}$app.innerHTML=entryHtml();return;}
@@ -353,7 +388,7 @@ function renderVoter(){
   }
  }else if(St.mode==="rank"&&TRIVIA){
   var scv=St.sc||{},mine=scv[me.id]||0,rr=rankRows(scv),mp=rr.filter(function(r){return r.id===me.id;})[0];
-  h='<section class="card center"><div class="kicker">'+(St.final?"Resultado final":"Ranking")+'</div><h1 class="big">'+mine+(mine===1?" punto":" puntos")+'</h1><p class="desc">'+(mp?"Vas en el puesto "+mp.pos+" de "+rr.length+".":"")+'</p></section>'+dec("couple","hero");
+  h='<section class="card center"><div class="kicker">'+(St.final?"Resultado final":"Ranking")+'</div><h1 class="big">'+mine+(mine===1?" punto":" puntos")+'</h1><p class="desc">'+(mp?(St.final?"Quedaste en el puesto ":"Vas en el puesto ")+mp.pos+" de "+rr.length+(St.final&&mp.pos<=3?". ¡Estás en el podio!":"."):"")+'</p></section>'+dec("couple","hero");
  }else if(St.mode==="msg"){
   h=waitHtml(St.msg||"Un momento","")+dec("lemons");
  }else if(St.mode==="fin"){
@@ -394,6 +429,17 @@ $app.addEventListener("click",function(e){
  if(e.target.id==="notme"){e.preventDefault();editName=true;entryG=me.g||null;renderVoter();var i=$("nameinp");if(i){i.focus();}}
 });
 
+/* la identidad se comparte entre los dos juegos: si la cargan en uno, el otro la toma sola */
+window.addEventListener("storage",function(e){
+ if(!IS_VOTER||e.key!=="sm27id"||!e.newValue){return;}
+ var n;try{n=JSON.parse(e.newValue);}catch(x){return;}
+ if(!n||!n.id){return;}
+ if(me&&me.id===n.id&&me.name===n.name&&me.g===n.g){return;}
+ me=n;editName=false;entryG=n.g||null;
+ if(client){try{client.end(true);}catch(x){}client=null;}
+ connectBroker();renderVoter();
+});
+
 /* ---------- proyector ---------- */
 var RV={seq:-1,n:0,done:false},rvT=null;
 function renderProj(){
@@ -416,11 +462,11 @@ function renderProj(){
  else if(St.mode==="rank"&&TRIVIA){
   var rk=rankRows(St.sc||{}),topN=rk.slice(0,5),mx=Math.max(1,topN.length?topN[0].pts:1);
   if(St.final){
-   var wn=rk.filter(function(r){return r.pos===1;}).map(function(r){return r.name;}).join(" y "),wl=wn.length>34;
    if(RV.rank!==St.seq){RV.rank=St.seq;beep(440,.15,0);setTimeout(function(){fanfare();confetti();},400);}
-   h='<section class="card center"><div class="kicker">'+(rk.filter(function(r){return r.pos===1;}).length>1?"Ganaron":"Ganó")+'</div><h1 class="big pop'+(wl?' long':'')+'">'+esc(wn||"Nadie todavía")+'</h1></section>';
-  }else{h='<section class="card center"><div class="kicker">Ranking</div><h1 class="big">'+shownCount()+' de '+QS.length+' preguntas</h1></section>';}
-  h+='<section class="card res"><div class="bars">'+topN.map(function(r){return '<div class="bar'+(r.pos===1?" win":"")+'"><div class="fill" style="width:'+Math.max(6,Math.round(r.pts/mx*100))+'%"></div><div class="lab"><span>'+r.pos+'. '+esc(r.name)+'</span><b>'+r.pts+'</b></div></div>';}).join("")+'</div></section>';
+   h='<section class="card center"><div class="kicker">Resultado final</div><h1 class="big pop">Top 3</h1></section>'+podiumHtml(rk);
+  }else{
+   h='<section class="card center"><div class="kicker">Ranking</div><h1 class="big">'+shownCount()+' de '+QS.length+' preguntas</h1></section><section class="card res"><div class="bars">'+topN.map(function(r){return '<div class="bar'+(r.pos===1?" win":"")+'"><div class="fill" style="width:'+Math.max(6,Math.round(r.pts/mx*100))+'%"></div><div class="lab"><span>'+r.pos+'. '+esc(r.name)+'</span><b>'+r.pts+'</b></div></div>';}).join("")+'</div></section>';
+  }
  }
  else if(St.mode==="fin"){h='<section class="card center"><div class="kicker">Predicciones guardadas</div><h1 class="outline">Nos vemos el '+DATE_PREWEDDING+'</h1><p class="desc">Las leemos en la boda.</p></section>'+dec("couple","hero");}
  else{h='<div class="lobbygrid">'+lobbyCard(true)+'<div class="stack center">'+dec("couple","hero")+'<img class="qr" id="qr" src="'+QRSRC+'" alt="" onerror="this.remove()" style="margin:0 auto">'+sprig(["_flower","hearts","_flower2"])+'</div></div>';}
@@ -457,14 +503,25 @@ function rankRows(sc){
  rows.forEach(function(r){r.pos=1+rows.filter(function(x){return x.pts>r.pts;}).length;});
  return rows;
 }
+function podiumGroups(rk){var g=[];rk.forEach(function(r){if(r.pos>3){return;}var x=null;g.forEach(function(y){if(y.pos===r.pos){x=y;}});if(!x){x={pos:r.pos,pts:r.pts,names:[]};g.push(x);}x.names.push(r.name);});return g;}
+function podiumHtml(rk){
+ var g=podiumGroups(rk).filter(function(x){return x.pts>0;});
+ if(!g.length){return '<section class="card wait"><h2 class="big">Todavía nadie sumó puntos</h2></section>';}
+ var ord=g.length===3?[g[1],g[0],g[2]]:g;
+ return '<div class="podium">'+ord.map(function(x){var nm=x.names.slice(0,6).map(function(n){return '<span>'+esc(n)+'</span>';}).join("")+(x.names.length>6?'<span>+'+(x.names.length-6)+' más</span>':"");return '<div class="step p'+x.pos+'"><div class="nms pop">'+nm+'</div><div class="pt">'+x.pts+(x.pts===1?" punto":" puntos")+'</div><div class="blk">'+x.pos+'</div></div>';}).join("")+'</div>';
+}
+function gameSwitchHtml(){
+ if(!FRAMED){return "";}
+ return '<div class="gsw nopr"><span class="hostnote">Juego que ven los invitados y el proyector</span><div class="tabs">'+[["pred","Predicciones"],["vf","Verdadero o falso"]].map(function(g){return '<button class="tab" data-game="'+g[0]+'" aria-selected="'+(ACTIVE===g[0])+'">'+g[1]+'</button>';}).join("")+'</div></div>';
+}
 function shownCount(){return QS.filter(function(q){return q.ans!=null&&H.shown[q.key];}).length;}
 function votedCount(key){var v=votes[key]||{},n=0;Object.keys(v).forEach(function(k){if(String(v[k])!==""){n++;}});return n;}
 function revealed(key){return !!(Proj&&Proj.key===key&&Proj.show);}
 function curQ(){return QS[H.sel];}
 function stageOf(q){if(St.mode==="q"&&St.key===q.key){return St.phase;}return null;}
 function renderHost(){
- var tabs=TRIVIA?[["voto","Preguntas"],["rank","Ranking"],["inv","Invitados"]]:[["voto","Predicciones"],["gan","Lista para guardar"],["inv","Invitados"]];
- $app.innerHTML='<div class="tabs" role="tablist">'+tabs.map(function(t){return '<button class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(H.tab===t[0])+'">'+t[1]+'</button>';}).join("")+'</div><div class="row"><span class="pp on"><b id="cnt">'+Object.keys(present).length+'</b> conectados · <b id="reg">'+Object.keys(NAMES).length+'</b> anotados</span><button class="btn small" data-act="lobby">Sala de espera</button><button class="btn small" data-act="pausa">Pausa</button>'+(TRIVIA?'<button class="btn small" data-act="rank">Mostrar ranking</button><button class="btn small" data-act="podio">Resultado final</button>':'<button class="btn small" data-act="brindis">Brindis</button><button class="btn small" data-act="fin">Cierre</button>')+'</div><div id="hostbody"></div>';
+ var tabs=TRIVIA?[["voto","Preguntas"],["rank","Ranking"],["inv","Invitados"]]:[["voto","Predicciones"],["gan","Resumen"],["inv","Invitados"]];
+ $app.innerHTML=gameSwitchHtml()+'<div class="tabs nopr" role="tablist">'+tabs.map(function(t){return '<button class="tab" role="tab" data-tab="'+t[0]+'" aria-selected="'+(H.tab===t[0])+'">'+t[1]+'</button>';}).join("")+'</div><div class="row nopr"><span class="pp on"><b id="cnt">'+Object.keys(present).length+'</b> conectados · <b id="reg">'+Object.keys(NAMES).length+'</b> anotados</span><button class="btn small" data-act="lobby">Sala de espera</button><button class="btn small" data-act="pausa">Pausa</button>'+(TRIVIA?'<button class="btn small" data-act="rank">Mostrar ranking</button><button class="btn small" data-act="podio">Podio top 3</button>':'<button class="btn small" data-act="brindis">Brindis</button><button class="btn small" data-act="fin">Cierre</button>')+'</div><div id="hostbody"></div>';
  renderHostBody();renderHostPeople();
 }
 function renderHostBody(){
@@ -495,7 +552,7 @@ function renderHostPeople(){
 }
 function rankHtml(){
  var rk=rankRows(scoreMap());
- return '<section class="card" style="margin-top:12px"><h2>Ranking · '+shownCount()+' de '+QS.length+' preguntas reveladas</h2>'+(rk.length?rk.map(function(r){return '<div class="win2"><b>'+r.pos+'. '+esc(r.name)+'</b><span>'+r.pts+'</span></div>';}).join(""):'<p class="hostnote">Todavía no se anotó nadie.</p>')+'<p class="hostnote">Cuenta solo las preguntas que ya revelaste en el proyector. Para sacarlo en pantalla, tocá Mostrar ranking.</p></section>';
+ return '<section class="card" style="margin-top:12px"><h2>Ranking · '+shownCount()+' de '+QS.length+' preguntas reveladas</h2>'+(rk.length?rk.map(function(r){return '<div class="win2"><b>'+r.pos+'. '+esc(r.name)+'</b><span>'+r.pts+'</span></div>';}).join(""):'<p class="hostnote">Todavía no se anotó nadie.</p>')+'<p class="hostnote">Cuenta solo las preguntas que ya revelaste en el proyector. Para sacarlo en pantalla, tocá Mostrar ranking. Podio top 3 muestra los tres primeros puestos al final.</p></section>';
 }
 function invHtml(){
  var ids=sortedIds();
@@ -512,6 +569,7 @@ function hostAdvance(){
 }
 document.addEventListener("click",function(e){
  if(!IS_HOST){return;}
+ var gb=e.target.closest("[data-game]");if(gb){setGame(gb.getAttribute("data-game"));return;}
  var t=e.target.closest("[data-tab]");if(t){H.tab=t.getAttribute("data-tab");hsave();renderHost();return;}
  t=e.target.closest("[data-sel]");if(t){H.sel=parseInt(t.getAttribute("data-sel"),10);hsave();renderHostBody();renderHostPeople();return;}
  t=e.target.closest("[data-act]");if(!t){return;}
@@ -525,16 +583,52 @@ document.addEventListener("click",function(e){
  else if(a==="brindis"){publishState({mode:"msg",msg:"Brindis"});}
  else if(a==="fin"){publishState({mode:"fin"});}
 });
+/* ---------- resumen para el casorio ---------- */
+function sumLine(q,r){
+ if(!r.total){return "Sin votos";}
+ if(q.max>1){return r.rows.map(function(x){return x[0]+" ("+x[1]+")";}).join(", ");}
+ var top=r.rows.filter(function(x){return r.win.indexOf(x[0])>=0;})[0];
+ return r.win.join(" y ")+" ("+(top?top[1]:0)+")";
+}
+function distinctVoters(){var m={};Object.keys(votes).forEach(function(k){Object.keys(votes[k]).forEach(function(id){if(votes[k][id]!==""){m[id]=1;}});});return Object.keys(m).length;}
+function summaryCards(){
+ var nv=distinctVoters();
+ var head='<section class="card center sumhead"><div class="kicker">Día de pileta · 20.12.26</div><h1 class="big">Predicciones</h1><p class="desc">Para leer en la boda · '+DATE_PREWEDDING+'</p><p class="hostnote">Votaron '+nv+(nv===1?" invitado":" invitados")+'.</p></section>';
+ var cards=QS.map(function(q,i){
+  var r=tally(q.key),lead=q.max>1?"Los más votados":(r.win.length>1?"Empate":"Ganó");
+  var names=q.max>1?r.win.join(", "):r.win.join(" y ");
+  return '<section class="card sumq"><div class="kicker">'+(i+1)+' de '+QS.length+'</div><h3>'+esc(q.t)+'</h3>'+(r.total?'<p class="sw"><span class="script">'+lead+':</span> <b>'+esc(names)+'</b></p>'+barsHtml(r,q):'<p class="sw hostnote">Sin votos</p>')+'</section>';
+ }).join("");
+ return head+'<div class="sumgrid">'+cards+'</div>';
+}
 function winHtml(){
- var rows=QS.map(function(q){var w=H.winners[q.key];return '<div class="win2"><b>'+esc(q.short)+'</b><span>'+(w&&w.length?esc(q.max>1?w.join(", "):(w.length>1?"Empate: "+w.join(" y "):w[0])):'<span class="hostnote">Sin votar todavía</span>')+'</span></div>';}).join("");
- return '<div class="cols" style="margin-top:12px"><section class="card"><h2>Lista para guardar</h2>'+rows+'<button class="btn primary" data-w="copy">Copiar lista</button></section></div><textarea id="wtxt" readonly rows="10" style="display:none;margin-top:12px" aria-label="Texto para copiar"></textarea>';
+ return '<div class="stack" style="margin-top:12px"><section class="card nopr"><div class="kicker">Resumen para el casorio</div><p class="desc">Se arma solo con lo que se votó. Cuando termine el día de pileta, descargalo: queda un archivo para abrir en la compu el '+DATE_PREWEDDING+', sin internet.</p><div class="row"><button class="btn primary" data-w="file">Descargar resumen</button><button class="btn" data-w="pdf">Guardar como PDF</button><button class="btn" data-w="copy">Copiar lista</button></div></section><div id="sumdoc">'+summaryCards()+'</div><textarea id="wtxt" readonly rows="10" style="display:none" aria-label="Texto para copiar"></textarea></div>';
+}
+var sumT=null;
+function refreshSum(){clearTimeout(sumT);sumT=setTimeout(function(){var d=$("sumdoc");if(d&&H.tab==="gan"){d.innerHTML=summaryCards();}},400);}
+function toData(u){return fetch(u).then(function(r){return r.blob();}).then(function(b){return new Promise(function(ok){var fr=new FileReader();fr.onload=function(){ok(fr.result);};fr.readAsDataURL(b);});});}
+function downloadSummary(btn){
+ var old=btn.textContent;btn.textContent="Armando…";btn.disabled=true;
+ var css=[].map.call(document.querySelectorAll("style"),function(x){return x.textContent;}).join("\n"),body=$("sumdoc").innerHTML,seen={};
+ css.replace(/img\/([a-z0-9_]+)\.png/g,function(m,n){seen[n]=1;return m;});
+ var names=Object.keys(seen);
+ Promise.all(names.map(function(n){return toData("img/"+n+".png");})).then(function(arr){
+  names.forEach(function(n,i){css=css.split("img/"+n+".png").join(arr[i]);});
+  var d=new Date(),fecha=d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear();
+  var doc='<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Predicciones · Simón y Martu</title><style>'+css+'</style></head><body class="sumfile"><main>'+body+'<p class="foot"><b>♥</b> Armado el '+fecha+' · Simón y Martu '+DATE_PREWEDDING+' <b>♥</b></p></main></body></html>';
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([doc],{type:"text/html"}));a.download="Predicciones Simon y Martu.html";document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},3000);
+  btn.textContent="Descargado";btn.disabled=false;setTimeout(function(){btn.textContent=old;},2500);
+ }).catch(function(){btn.textContent="No se pudo, probá de nuevo";btn.disabled=false;setTimeout(function(){btn.textContent=old;},3000);});
 }
 document.addEventListener("click",function(e){
  if(!IS_HOST||H.tab!=="gan"){return;}
  var t=e.target.closest("[data-w]");if(!t){return;}
- var L=["Predicciones para la boda de Simón y Martu (26.03.27)","Escritas en el día de pileta del 20.12.26"];
- QS.forEach(function(q){var w=H.winners[q.key];if(w&&w.length){L.push("- "+q.short+": "+w.join(", "));}});
- if(L.length===2){L.push("(todavía no hay resultados)");}
+ var k=t.getAttribute("data-w");
+ if(k==="pdf"){window.print();return;}
+ if(k==="file"){downloadSummary(t);return;}
+ var L=["Predicciones para la boda de Simón y Martu ("+DATE_PREWEDDING+")","Escritas en el día de pileta del 20.12.26"];
+ QS.forEach(function(q){L.push("- "+q.short+": "+sumLine(q,tally(q.key)));});
  var txt=L.join("\n"),ta=$("wtxt");ta.value=txt;
  try{navigator.clipboard.writeText(txt).then(function(){t.textContent="Copiado";},function(){ta.style.display="block";ta.select();});}catch(x){ta.style.display="block";ta.select();}
 });
