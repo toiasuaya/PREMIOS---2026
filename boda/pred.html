@@ -181,7 +181,7 @@ var QS=[
 {t:"¿Qué grupo se va último de la fiesta?",d:"Los que apagan la luz y levantan las sillas.",type:"opts",opts:["Las amigas de Martu","Los amigos de Simón"],max:1,short:"Grupo que se va último",img:"lemons"},
 {t:"¿Quiénes dan el discurso más emotivo?",d:"Elegí hasta 3 personas. Los que hacen llorar a todos.",type:"people",max:3,short:"Discurso más emotivo",img:"couple"},
 {t:"¿Quiénes pelean por el ramo?",d:"Elegí hasta 3 mujeres. La competencia es dura, pero justa.",type:"people",max:3,short:"Pelean por el ramo",img:"hearts",only:"f"},
-{t:"¿Quiénes pelean por el whisky?",d:"Elegí hasta 3 varones. Cada uno defiende su vaso.",type:"people",max:3,short:"Pelean por el whisky",img:"bottle",only:"m"},
+{t:"¿Quién agarra el whisky?",d:"Elegí 1 varón. El que llega primero al vaso.",type:"people",max:1,short:"Agarra el whisky",img:"bottle",only:"m"},
 {t:"¿Qué grupo se saca más fotos?",d:"El celular siempre arriba, la fiesta pasa por la pantalla.",type:"opts",opts:["Las amigas de Martu","Los amigos de Simón"],max:1,short:"Grupo que se saca más fotos",img:"hearts"},
 {t:"¿Cuál va a ser el momento más emocionante?",d:"El que van a recordar toda la vida.",type:"opts",opts:["La entrada","Los votos","Los discursos","El brindis"],max:1,short:"Momento más emocionante",img:"flute"},
 {t:"¿Qué suma primero la nueva familia?",d:"Después de casarse, claro.",type:"opts",opts:["Un perro","Un gato","Un bebé","Una casa con pileta","Un auto"],max:1,short:"Lo primero que suman",img:"lemon1"}
@@ -391,7 +391,7 @@ function renderVoter(){
   }
  }else if(St.mode==="rank"&&TRIVIA){
   var scv=St.sc||{},mine=scv[me.id]||0,rr=rankRows(scv),mp=rr.filter(function(r){return r.id===me.id;})[0];
-  h='<section class="card center"><div class="kicker">'+(St.final?"Resultado final":"Ranking")+'</div><h1 class="big">'+mine+(mine===1?" punto":" puntos")+'</h1><p class="desc">'+(mp?(St.final?"Quedaste en el puesto ":"Vas en el puesto ")+mp.pos+" de "+rr.length+(St.final&&mp.pos<=3?". ¡Estás en el podio!":"."):"")+'</p></section>'+dec("couple","hero");
+  h='<section class="card center"><div class="kicker">'+(St.final?"Resultado final":"Ranking")+'</div><h1 class="big">'+(St.final&&St.tot?mine+" de "+St.tot+" aciertos":mine+(mine===1?" punto":" puntos"))+'</h1><p class="desc">'+(mp?(St.final?"Quedaste en el puesto ":"Vas en el puesto ")+mp.pos+" de "+rr.length+(St.final&&mp.pos<=3?". ¡Estás en el podio!":"."):"")+'</p></section>'+dec("couple","hero");
  }else if(St.mode==="msg"){
   h=waitHtml(St.msg||"Un momento","")+dec("lemons");
  }else if(St.mode==="fin"){
@@ -466,7 +466,7 @@ function renderProj(){
   var rk=rankRows(St.sc||{}),topN=rk.slice(0,5),mx=Math.max(1,topN.length?topN[0].pts:1);
   if(St.final){
    if(RV.rank!==St.seq){RV.rank=St.seq;beep(440,.15,0);setTimeout(function(){fanfare();confetti();},400);}
-   h='<section class="card center"><div class="kicker">Resultado final</div><h1 class="big pop">Top 3</h1></section>'+podiumHtml(rk);
+   h='<section class="card center"><div class="kicker">Resultado final</div><h1 class="big pop">Top 3</h1></section>'+podiumHtml(rk,St.tot);
   }else{
    h='<section class="card center"><div class="kicker">Ranking</div><h1 class="big">'+shownCount()+' de '+QS.length+' preguntas</h1></section><section class="card res"><div class="bars">'+topN.map(function(r){return '<div class="bar'+(r.pos===1?" win":"")+'"><div class="fill" style="width:'+Math.max(6,Math.round(r.pts/mx*100))+'%"></div><div class="lab"><span>'+r.pos+'. '+esc(r.name)+'</span><b>'+r.pts+'</b></div></div>';}).join("")+'</div></section>';
   }
@@ -507,11 +507,11 @@ function rankRows(sc){
  return rows;
 }
 function podiumGroups(rk){var g=[];rk.forEach(function(r){if(r.pos>3){return;}var x=null;g.forEach(function(y){if(y.pos===r.pos){x=y;}});if(!x){x={pos:r.pos,pts:r.pts,names:[]};g.push(x);}x.names.push(r.name);});return g;}
-function podiumHtml(rk){
+function podiumHtml(rk,tot){
  var g=podiumGroups(rk).filter(function(x){return x.pts>0;});
  if(!g.length){return '<section class="card wait"><h2 class="big">Todavía nadie sumó puntos</h2></section>';}
  var ord=g.length===3?[g[1],g[0],g[2]]:g;
- return '<div class="podium">'+ord.map(function(x){var nm=x.names.slice(0,6).map(function(n){return '<span>'+esc(n)+'</span>';}).join("")+(x.names.length>6?'<span>+'+(x.names.length-6)+' más</span>':"");return '<div class="step p'+x.pos+'"><div class="nms pop">'+nm+'</div><div class="pt">'+x.pts+(x.pts===1?" punto":" puntos")+'</div><div class="blk">'+x.pos+'</div></div>';}).join("")+'</div>';
+ return '<div class="podium">'+ord.map(function(x){var nm=x.names.slice(0,6).map(function(n){return '<span>'+esc(n)+'</span>';}).join("")+(x.names.length>6?'<span>+'+(x.names.length-6)+' más</span>':"");return '<div class="step p'+x.pos+'"><div class="nms pop">'+nm+'</div><div class="pt">'+(tot?x.pts+" de "+tot+" aciertos":x.pts+(x.pts===1?" punto":" puntos"))+'</div><div class="blk">'+x.pos+'</div></div>';}).join("")+'</div>';
 }
 function gameSwitchHtml(){
  if(!FRAMED){return "";}
@@ -581,8 +581,8 @@ document.addEventListener("click",function(e){
  else if(a==="reopen"){publishProj({key:null,show:false});delete H.shown[curQ().key];hsave();publishState({phase:"vote",rev:false});renderHostBody();renderHostPeople();}
  else if(a==="lobby"){publishState({mode:"lobby"});}
  else if(a==="pausa"){publishState({mode:"msg",msg:"Pausa. Ya volvemos."});}
- else if(a==="rank"){publishState({mode:"rank",final:false,sc:scoreMap()});}
- else if(a==="podio"){publishState({mode:"rank",final:true,sc:scoreMap()});}
+ else if(a==="rank"){publishState({mode:"rank",final:false,sc:scoreMap(),tot:shownCount()});}
+ else if(a==="podio"){publishState({mode:"rank",final:true,sc:scoreMap(),tot:shownCount()});}
  else if(a==="brindis"){publishState({mode:"msg",msg:"Brindis"});}
  else if(a==="fin"){publishState({mode:"fin"});}
 });
